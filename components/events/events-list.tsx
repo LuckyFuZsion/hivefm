@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { EventCard } from '@/components/events/event-card'
+import { useFreshEvents } from '@/components/events/use-fresh-events'
 import { matchesFilter, monthHeading, type EventFilter, type HiveEvent } from '@/lib/events'
 import { cn } from '@/lib/utils'
 
@@ -23,8 +24,16 @@ function groupByMonth(events: HiveEvent[]): { heading: string; events: HiveEvent
   return groups
 }
 
-export function EventsList({ events, today }: { events: HiveEvent[]; today: string }) {
+export function EventsList({ events: initial, today: initialToday }: { events: HiveEvent[] | null; today: string }) {
+  const { events, today } = useFreshEvents(initial, initialToday)
   const [filter, setFilter] = useState<EventFilter>('all')
+  if (events === null) {
+    return (
+      <p className="rounded-2xl border bg-card p-6 text-lg">
+        We couldn&apos;t load the events just now. Please try again in a few minutes.
+      </p>
+    )
+  }
   const visible = events.filter((e) => matchesFilter(e.event_date, filter, today))
   const active = FILTERS.find((f) => f.value === filter) ?? FILTERS[0]
 

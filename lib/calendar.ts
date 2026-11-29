@@ -15,6 +15,7 @@ export function calendarUrl(event: HiveEvent): string {
     location: event.location,
     cost: event.cost,
   })
+  if (event.public_description) params.set('description', event.public_description.slice(0, 500))
   return `/events/calendar?${params}`
 }
 
@@ -111,6 +112,7 @@ export function eventFromParams(params: URLSearchParams): HiveEvent | null {
     start_time: clean('time'),
     location: clean('location'),
     cost: clean('cost'),
+    public_description: (params.get('description') ?? '').trim().slice(0, 500),
   }
   if (!event.event_name || !/^\d{4}-\d{2}-\d{2}$/.test(event.event_date)) return null
   if (Number.isNaN(new Date(`${event.event_date}T12:00:00Z`).getTime())) return null
@@ -139,6 +141,7 @@ export function buildIcs(event: HiveEvent, now = new Date()): string {
   }
 
   const details = [
+    event.public_description ?? '',
     event.start_time && !time ? `Start time: ${event.start_time}` : '',
     event.cost ? `Entry: ${event.cost}` : '',
     `More events: ${SITE.url}/events`,

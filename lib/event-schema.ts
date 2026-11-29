@@ -17,7 +17,8 @@ function toSchemaEvent(event: HiveEvent) {
     startDate: startDateIso(event),
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-    url: `${SITE.url}/events`,
+    url: event.website || `${SITE.url}/events`,
+    ...(event.public_description && { description: event.public_description }),
     ...(place && {
       location: { '@type': 'Place', name: place, address: place },
     }),

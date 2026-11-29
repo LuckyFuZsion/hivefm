@@ -1,8 +1,11 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import { CalendarPlus } from 'lucide-react'
 import { EventsList } from '@/components/events/events-list'
 import { PageHeader } from '@/components/shared/page-header'
 import { eventsJsonLd } from '@/lib/event-schema'
 import { getUpcomingEvents, todayInLondon } from '@/lib/events'
+import { linkButton } from '@/lib/ui'
 
 export const metadata: Metadata = {
   title: 'Events',
@@ -26,13 +29,17 @@ export default async function EventsPage() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: eventsJsonLd(events) }} />
       )}
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-        {events === null ? (
-          <p className="rounded-2xl border bg-card p-6 text-lg">
-            We couldn&apos;t load the events just now. Please try again in a few minutes.
+        <EventsList events={events} today={today} />
+        <div className="mt-14 rounded-3xl bg-primary p-8 text-primary-foreground">
+          <h2 className="text-2xl font-bold">Got an event to share?</h2>
+          <p className="mt-2 text-lg">
+            Tell us about an event in Grantham and the surrounding area. Our team checks every submission before it is published.
           </p>
-        ) : (
-          <EventsList events={events} today={today} />
-        )}
+          <Link href="/submit-event" className={linkButton('default', 'mt-5 bg-foreground text-background hover:bg-foreground/85')}>
+            <CalendarPlus className="size-5" aria-hidden="true" />
+            Submit an event
+          </Link>
+        </div>
       </div>
     </>
   )

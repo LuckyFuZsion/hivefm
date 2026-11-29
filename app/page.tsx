@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, Megaphone, Mic2, Smartphone } from 'lucide-react'
 import { OnAirCard } from '@/components/now-playing/on-air-card'
-import { EventCard } from '@/components/events/event-card'
+import { NextEvent } from '@/components/events/next-event'
 import { RecentlyPlayed } from '@/components/now-playing/recently-played'
 import { ListenLiveButton } from '@/components/player/listen-live-button'
 import { PresenterGrid } from '@/components/presenters/presenter-grid'
@@ -22,7 +22,6 @@ export default async function HomePage() {
     getSchedule(),
     getUpcomingEvents(),
   ])
-  const nextEvent = events?.[0]
 
   return (
     <>
@@ -89,19 +88,7 @@ export default async function HomePage() {
 
       <TeamSection />
 
-      {nextEvent && (
-        <section aria-labelledby="next-event-heading" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 id="next-event-heading" className="text-2xl font-bold sm:text-3xl">
-              Next event
-            </h2>
-            <Link href="/events" className={linkButton('outline')}>
-              All events <ArrowRight className="size-5" aria-hidden="true" />
-            </Link>
-          </div>
-          <EventCard event={nextEvent} featured today={todayInLondon()} className="mt-6 border-2 border-primary" />
-        </section>
-      )}
+      <NextEvent initial={events} today={todayInLondon()} />
 
       <section aria-labelledby="more-heading" className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
         <h2 id="more-heading" className="sr-only">

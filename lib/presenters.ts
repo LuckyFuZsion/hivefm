@@ -368,13 +368,6 @@ export const presenters: Presenter[] = [
     image: "/presenters/mick-hall.webp",
   },
   {
-    slug: "keith-copeland-mbe",
-    name: "Keith Copeland MBE",
-    shortBio: "Part of the Hive FM presenting team.",
-    bio: ["Biography coming soon."],
-    image: "/presenters/keith-copeland-mbe.webp",
-  },
-  {
     slug: 'alastair-hawken',
     name: 'Alastair Hawken',
     showName: 'The Buzz',
@@ -400,6 +393,12 @@ export const team: TeamMember[] = [
     role: "CEO, South Lincolnshire Blind Society",
     bio: "CEO of South Lincolnshire Blind Society. The mastermind behind the operation and the reason we're all here.",
     image: "/presenters/susan-swinburn.webp",
+  },
+  {
+    name: "Keith Copeland MBE",
+    role: "Merchandise and Outside Events",
+    bio: "Looks after Hive FM's merchandise and our outside events.",
+    image: "/presenters/keith-copeland-mbe.webp",
   },
 ]
 
@@ -447,6 +446,7 @@ function scheduleOrder(): string[] {
 const PLACEMENT: Record<string, { slug: string; where: 'before' | 'after' }> = {
   'marie-reid': { slug: 'paul-o-reilly', where: 'after' }, // co-hosts the Wednesday PM Show
   'laura-towning': { slug: 'ian-smith', where: 'before' }, // Sundays 10am, before Ones at One (1pm)
+  'ian-selby': { slug: 'marie-reid', where: 'after' }, // presents once a month on a Wednesday evening
 }
 
 /**

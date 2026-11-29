@@ -1,4 +1,4 @@
-import { CalendarPlus, Clock, MapPin, Navigation } from 'lucide-react'
+import { CalendarPlus, Clock, Globe, Mail, MapPin, Navigation, Phone } from 'lucide-react'
 import { calendarUrl } from '@/lib/calendar'
 import {
   dateBlock,
@@ -89,6 +89,10 @@ export function EventCard({
           {event.event_name}
         </Heading>
 
+        {event.public_description && (
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">{event.public_description}</p>
+        )}
+
         <dl className="mt-3 grid gap-2 text-base">
           {event.start_time && (
             <div className="flex items-start gap-2">
@@ -105,6 +109,41 @@ export function EventCard({
             </div>
           )}
         </dl>
+
+        {(event.contact_email || event.contact_phone || event.website) && (
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-base">
+            {event.contact_email && (
+              <li>
+                <a href={`mailto:${event.contact_email}`} className="inline-flex items-center gap-2 font-medium underline underline-offset-4 hover:text-primary-foreground/80">
+                  <Mail className="size-5 shrink-0" aria-hidden="true" />
+                  {event.contact_email}
+                </a>
+              </li>
+            )}
+            {event.contact_phone && (
+              <li>
+                <a href={`tel:${event.contact_phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-2 font-medium underline underline-offset-4 hover:text-primary-foreground/80">
+                  <Phone className="size-5 shrink-0" aria-hidden="true" />
+                  {event.contact_phone}
+                </a>
+              </li>
+            )}
+            {event.website && (
+              <li>
+                <a
+                  href={event.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 font-medium underline underline-offset-4 hover:text-primary-foreground/80"
+                >
+                  <Globe className="size-5 shrink-0" aria-hidden="true" />
+                  Event website
+                  <span className="sr-only"> for {event.event_name} (opens in a new tab)</span>
+                </a>
+              </li>
+            )}
+          </ul>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-3">
           <a href={calendarUrl(event)} className={linkButton('outline', 'h-11 px-5')}>

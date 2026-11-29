@@ -2,6 +2,8 @@
  * Hive FM now-playing Worker.
  *
  *   GET|POST /push?token=SECRET   Play Out One control room calls this on each track change
+ *                                 (the token may also be sent in the body or an X-Token header;
+ *                                 UTF-8 and UTF-16 request bodies are both understood)
  *   GET      /now-playing         Public JSON for the website (CORS-restricted, cached)
  *   GET      /debug?token=SECRET  Shows the last raw payload received (to map field names)
  *
@@ -11,6 +13,7 @@
 const KEY = 'state'
 const HISTORY_LENGTH = 10
 const READ_CACHE_MS = 10_000
+const MAX_BODY_BYTES = 16 * 1024
 
 // Field aliases, so we can accept whatever Play Out One sends without code changes.
 const ALIASES = {
@@ -33,8 +36,15 @@ export default {
 
     if (path === '/push') {
       if (!['GET', 'POST'].includes(request.method)) return json({ error: 'method not allowed' }, 405)
-      if (!(await authorised(request, url, env))) return json({ error: 'unauthorised' }, 401)
-      return handlePush(request, url, env)
+      let payload
+      try {
+        payload = await extractPayload(request, url)
+      } catch (error) {
+        if (error instanceof BodyTooLarge) return json({ error: 'body too large' }, 413)
+        throw error
+      }
+      if (!(await authorised(request, url, env, payload.token))) return json({ error: 'unauthorised' }, 401)
+      return handlePush(payload.fields, env)
     }
 
     if (path === '/now-playing') {
@@ -43,7 +53,7 @@ export default {
     }
 
     if (path === '/debug') {
-      if (!(await authorised(request, url, env))) return json({ error: 'unauthorised' }, 401)
+      if (!(await authorised(request, url, env, ''))) return json({ error: 'unauthorised' }, 401)
       const state = await readState(env)
       return json({ lastRaw: state.lastRaw ?? null, receivedAt: state.receivedAt ?? null })
     }
@@ -52,8 +62,7 @@ export default {
   },
 }
 
-async function handlePush(request, url, env) {
-  const raw = await extractPayload(request, url)
+async function handlePush(raw, env) {
   const track = normalise(raw)
 
   if (!track.title && !track.artist) {
@@ -96,32 +105,88 @@ async function handleRead(env) {
   })
 }
 
+class BodyTooLarge extends Error {}
+
+/**
+ * Collects the fields from the query string and, for POST, the body.
+ * Returns { fields, token }: the token is taken out of the fields so it is never stored or shown by /debug.
+ */
 async function extractPayload(request, url) {
   const out = Object.fromEntries(url.searchParams)
-  delete out.token
   if (request.method === 'POST') {
-    const type = request.headers.get('content-type') || ''
+    const type = (request.headers.get('content-type') || '').toLowerCase()
     try {
-      if (type.includes('application/json')) {
-        Object.assign(out, flatten(await request.json()))
-      } else if (type.includes('form')) {
+      if (type.includes('multipart/form-data')) {
         const form = await request.formData()
-        for (const [k, v] of form.entries()) if (k !== 'token' && typeof v === 'string') out[k] = v
+        for (const [k, v] of form.entries()) if (typeof v === 'string') out[k] = v
       } else {
-        const text = (await request.text()).trim()
-        if (text) {
-          try {
-            Object.assign(out, flatten(JSON.parse(text)))
-          } catch {
-            out.text = text.slice(0, 500) // e.g. "Artist - Title"
-          }
-        }
+        const text = (await readBodyText(request)).trim()
+        if (text) Object.assign(out, parseBodyText(text, type))
       }
-    } catch {
-      // Unparseable body: fall through with whatever the query string gave us.
+    } catch (error) {
+      if (error instanceof BodyTooLarge) throw error
+      // Unparseable body: carry on with whatever the query string gave us.
     }
   }
+
+  let token = ''
+  for (const key of Object.keys(out)) {
+    if (key.toLowerCase() === 'token') {
+      token = String(out[key])
+      delete out[key]
+    }
+  }
+  return { fields: out, token }
+}
+
+/** Reads a size-limited body and decodes it, including UTF-16 (which some PlayoutOne builds send). */
+async function readBodyText(request) {
+  const declared = Number(request.headers.get('content-length') || 0)
+  if (declared > MAX_BODY_BYTES) throw new BodyTooLarge()
+  const bytes = new Uint8Array(await request.arrayBuffer())
+  if (bytes.length > MAX_BODY_BYTES) throw new BodyTooLarge()
+  return decodeBytes(bytes)
+}
+
+function decodeBytes(bytes) {
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) return stripNulls(new TextDecoder('utf-16le').decode(bytes))
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) return stripNulls(new TextDecoder('utf-16le').decode(swapBytes(bytes)))
+  // No byte-order mark: UTF-16 text made of mostly Latin characters has a zero byte beside every character.
+  let zerosOdd = 0
+  let zerosEven = 0
+  for (let i = 0; i < bytes.length; i++) {
+    if (bytes[i] === 0) i % 2 ? zerosOdd++ : zerosEven++
+  }
+  const half = bytes.length / 2
+  if (bytes.length >= 4 && zerosOdd >= half * 0.6 && zerosEven === 0) return stripNulls(new TextDecoder('utf-16le').decode(bytes))
+  if (bytes.length >= 4 && zerosEven >= half * 0.6 && zerosOdd === 0) return stripNulls(new TextDecoder('utf-16le').decode(swapBytes(bytes)))
+  return new TextDecoder('utf-8').decode(bytes)
+}
+
+function swapBytes(bytes) {
+  const out = new Uint8Array(bytes.length - (bytes.length % 2))
+  for (let i = 0; i + 1 < bytes.length; i += 2) {
+    out[i] = bytes[i + 1]
+    out[i + 1] = bytes[i]
+  }
   return out
+}
+
+const stripNulls = (text) => text.split(String.fromCharCode(0)).join('').split(String.fromCharCode(0xfeff)).join('')
+
+/** JSON, form-encoded (key=value&key=value) or plain "Artist - Title" text. */
+function parseBodyText(text, type) {
+  if (type.includes('json') || /^[{[]/.test(text)) {
+    try {
+      return flatten(JSON.parse(text))
+    } catch {
+      // fall through
+    }
+  }
+  if (type.includes('x-www-form-urlencoded') || /^[^\s=&]+=/.test(text)) {
+    return Object.fromEntries(new URLSearchParams(text))
+  }
+  return { text: text.slice(0, 500) } // e.g. "Artist - Title"
 }
 
 /** Flattens one level of nesting so { track: { title } } and { title } both work. */
@@ -168,12 +233,13 @@ function normalise(raw) {
   }
 }
 
-async function authorised(request, url, env) {
+async function authorised(request, url, env, bodyToken) {
   if (!env.PUSH_TOKEN) return false
   const supplied =
     url.searchParams.get('token') ||
     request.headers.get('x-token') ||
-    (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '')
+    (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '') ||
+    bodyToken
   if (!supplied) return false
   return timingSafeEqual(supplied, env.PUSH_TOKEN)
 }

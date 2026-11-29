@@ -2,9 +2,12 @@
  * Upcoming events from Hive FM's Supabase `whiteboard_events` table.
  *
  * - Uses the read-only publishable key supplied by Hive FM; it can only read unexpired events.
- * - Asks for exactly these five columns. NEVER add `raw_details` (or select `*`): it can hold
- *   internal notes and presenter on-air scripts that must not be requested, stored or shown.
+ * - Asks for exactly the columns in FIELDS. NEVER add `raw_details` (or select `*`): it is the
+ *   on-air script and internal notes, and must not be requested, stored or shown.
+ *   The event text comes from `public_description`, which is written for the website.
  * - start_time, location and cost are free text ("TBC", "Free") and are displayed as given.
+ * - The new public fields (description, contact_email, contact_phone, website) are optional and
+ *   may be empty; empty ones are simply left out.
  */
 
 export interface HiveEvent {
@@ -13,14 +16,33 @@ export interface HiveEvent {
   start_time: string
   location: string
   cost: string
+  public_description?: string
+  contact_email?: string
+  contact_phone?: string
+  /** Always a full https:// address when present */
+  website?: string
 }
 
-const SUPABASE_URL = process.env.SUPABASE_URL ?? 'https://layoalnythayfqdwgovz.supabase.co'
-const SUPABASE_PUBLISHABLE_KEY =
-  process.env.SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_CfHjlSkoLQXcexp87BnYHg_O4jEK62D'
+export const SUPABASE_URL =
+  process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? 'https://layoalnythayfqdwgovz.supabase.co'
+// A publishable (public) key, safe to ship to the browser.
+export const SUPABASE_PUBLISHABLE_KEY =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+  process.env.SUPABASE_PUBLISHABLE_KEY ??
+  'sb_publishable_CfHjlSkoLQXcexp87BnYHg_O4jEK62D'
 
-const FIELDS = ['event_name', 'event_date', 'start_time', 'location', 'cost'] as const
-const REVALIDATE_SECONDS = 600
+const FIELDS = [
+  'event_name',
+  'event_date',
+  'start_time',
+  'location',
+  'cost',
+  'public_description',
+  'contact_email',
+  'contact_phone',
+  'website',
+] as const
+const REVALIDATE_SECONDS = 300
 
 /** Today's date in UK time as YYYY-MM-DD. */
 export function todayInLondon(now = new Date()): string {
@@ -36,21 +58,41 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : value == null ? '' : String(value).trim()
 }
 
+const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/
+
+/** Only accepts full https:// addresses, so a bad value can never become a javascript: link. */
+function httpsUrl(value: string): string {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' ? url.toString() : ''
+  } catch {
+    return ''
+  }
+}
+
 function toEvent(row: unknown): HiveEvent | null {
   if (!row || typeof row !== 'object') return null
   const r = row as Record<string, unknown>
+  const email = text(r.contact_email)
   const event: HiveEvent = {
     event_name: text(r.event_name),
     event_date: text(r.event_date).slice(0, 10),
     start_time: text(r.start_time),
     location: text(r.location),
     cost: text(r.cost),
+    public_description: text(r.public_description),
+    contact_email: EMAIL.test(email) ? email : '',
+    contact_phone: text(r.contact_phone),
+    website: httpsUrl(text(r.website)),
   }
   return event.event_name && /^\d{4}-\d{2}-\d{2}$/.test(event.event_date) ? event : null
 }
 
-/** Upcoming events, soonest first. Returns null if the feed couldn't be reached. */
-export async function getUpcomingEvents(): Promise<HiveEvent[] | null> {
+/**
+ * Upcoming events, soonest first. Returns null if the feed couldn't be reached.
+ * Works on the server and in the browser; pass `init` to control caching.
+ */
+export async function fetchUpcomingEvents(init?: RequestInit): Promise<HiveEvent[] | null> {
   const params = new URLSearchParams({
     select: FIELDS.join(','),
     event_date: `gte.${todayInLondon()}`,
@@ -59,8 +101,8 @@ export async function getUpcomingEvents(): Promise<HiveEvent[] | null> {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/whiteboard_events?${params}`, {
       headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
-      next: { revalidate: REVALIDATE_SECONDS },
       signal: AbortSignal.timeout(8000),
+      ...init,
     })
     if (!res.ok) return null
     const rows: unknown = await res.json()
@@ -69,6 +111,11 @@ export async function getUpcomingEvents(): Promise<HiveEvent[] | null> {
   } catch {
     return null
   }
+}
+
+/** Server-side fetch, cached for a few minutes. Pages also refresh in the browser (see useFreshEvents). */
+export function getUpcomingEvents(): Promise<HiveEvent[] | null> {
+  return fetchUpcomingEvents({ next: { revalidate: REVALIDATE_SECONDS } } as RequestInit)
 }
 
 /** "Saturday 5 December 2026" from a YYYY-MM-DD date. */

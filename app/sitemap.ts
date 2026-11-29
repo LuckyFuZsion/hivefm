@@ -15,5 +15,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.6,
   }))
 
-  return [...pages, ...presenterPages]
+  const extraPages: MetadataRoute.Sitemap = [
+    { url: new URL('/submit-event', SITE.url).toString(), changeFrequency: 'monthly', priority: 0.5 },
+  ]
+
+  return [...pages, ...extraPages, ...presenterPages]
 }
