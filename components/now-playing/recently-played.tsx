@@ -2,12 +2,18 @@
 
 import { useNowPlaying } from '@/components/now-playing/now-playing-provider'
 import { SafeImage } from '@/components/shared/safe-image'
+import { RECENT_STALE_AFTER_MS } from '@/lib/now-playing'
 import { SITE } from '@/lib/site'
+import { useNow } from '@/lib/use-now'
 
 export function RecentlyPlayed() {
   const data = useNowPlaying()
+  const now = useNow(60_000)
   const tracks = data?.previouslyPlayed.slice(0, 5) ?? []
-  if (tracks.length === 0) return null
+  // If nothing has come in for a while (e.g. playout is off), don't show old tracks as "recent"
+  const lastUpdate = data?.updatedAt ?? data?.nowPlaying?.startedAt
+  const stale = !lastUpdate || !now || now.getTime() - new Date(lastUpdate).getTime() > RECENT_STALE_AFTER_MS
+  if (tracks.length === 0 || stale) return null
 
   return (
     <section aria-labelledby="recent-heading" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
