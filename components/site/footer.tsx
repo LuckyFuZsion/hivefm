@@ -118,15 +118,23 @@ export function Footer() {
             © {new Date().getFullYear()} Hive FM, a project of South Lincolnshire Blind Society.
             Registered Charity No. {SITE.charityNumber}.
           </p>
-          <p>
-            Website by{' '}
+          <p className="flex items-center gap-2">
+            Website by
             <a
               href="https://webfuzsion.co.uk"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline underline-offset-4 hover:text-primary"
+              className="inline-flex items-center opacity-90 transition-opacity hover:opacity-100 focus-visible:opacity-100"
             >
-              WebFuZsion
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/webfuzsion-web-design-logo.png"
+                alt="WebFuZsion"
+                width={180}
+                height={45}
+                loading="lazy"
+                className="h-8 w-auto"
+              />
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </p>
