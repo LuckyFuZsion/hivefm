@@ -54,13 +54,13 @@ export default async function HomePage() {
             </div>
             <div className="order-1 flex justify-center lg:order-2 lg:justify-end">
               <Image
-                src="/images/bee-mascot.png"
-                alt="Hive FM mascot: a cheerful bee wearing headphones and holding a honey dipper"
-                width={960}
-                height={1050}
+                src="/images/hive-fm-bee-mascot-hero.webp"
+                alt="97.2 Hive FM mascot: a cheerful bee wearing headphones and holding a honey dipper"
+                width={901}
+                height={971}
                 priority
-                sizes="(min-width: 1024px) 560px, 80vw"
-                className="h-auto w-full max-w-sm drop-shadow-2xl sm:max-w-md lg:max-w-[34rem]"
+                sizes="(min-width: 1024px) 384px, (min-width: 640px) 320px, 272px"
+                className="h-auto w-full max-w-[17rem] drop-shadow-2xl sm:max-w-[20rem] lg:max-w-[24rem]"
               />
             </div>
           </div>
