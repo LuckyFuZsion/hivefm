@@ -25,6 +25,8 @@ export const SITE = {
   logo: '/hive-fm-logo.png',
   /** Square bee badge for small spaces where the full logo would be too small to read */
   badge: '/images/hive-fm-badge.png',
+  /** Header logo: the bee mascot on a honey-yellow circle (transparent WebP). The old badge above is still used elsewhere. */
+  headerBadge: '/images/hive-fm-bee-mascot-badge.webp',
   /** Hive FM's official Aiir web player, used as a fallback if our own player fails */
   aiirPlayer: 'https://player.aiir.com/hive-fm/',
   aiirOnDemand: 'https://player.aiir.com/hive-fm/on-demand/',

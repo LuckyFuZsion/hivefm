@@ -41,7 +41,7 @@ export function Header() {
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" aria-label="Hive FM home" className="flex shrink-0 items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={SITE.badge} alt="97.2 Hive FM" className="size-16" />
+          <img src={SITE.headerBadge} alt="97.2 Hive FM" width={64} height={64} className="size-16" />
         </Link>
 
         <nav aria-label="Main" className="hidden xl:block">
