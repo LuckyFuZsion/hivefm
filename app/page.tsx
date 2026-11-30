@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, Megaphone, Mic2, Smartphone } from 'lucide-react'
@@ -10,8 +11,21 @@ import { TeamSection } from '@/components/presenters/team-section'
 import { getUpcomingEvents, todayInLondon } from '@/lib/events'
 import { getPresenters } from '@/lib/presenters'
 import { getSchedule } from '@/lib/schedule-live'
-import { SITE } from '@/lib/site'
+import { SITE, SITE_DESCRIPTION } from '@/lib/site'
 import { linkButton } from '@/lib/ui'
+
+// The homepage's link preview names its own address (og:url). Setting openGraph here replaces the
+// site-wide one, so the shared fields are repeated.
+export const metadata: Metadata = {
+  openGraph: {
+    type: 'website',
+    locale: 'en_GB',
+    url: '/',
+    siteName: SITE.name,
+    title: `${SITE.name} | Bringing Grantham Together`,
+    description: SITE_DESCRIPTION,
+  },
+}
 
 /** Matches RECORDINGS_REVALIDATE_SECONDS in lib/recordings.ts */
 export const revalidate = 43200

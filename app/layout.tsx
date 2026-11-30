@@ -7,7 +7,7 @@ import { PlayerBar } from '@/components/player/player-bar'
 import { PlayerProvider } from '@/components/player/player-provider'
 import { Footer } from '@/components/site/footer'
 import { Header } from '@/components/site/header'
-import { SITE } from '@/lib/site'
+import { SITE, SITE_DESCRIPTION } from '@/lib/site'
 import './globals.css'
 
 const montserrat = Montserrat({ subsets: ['latin'], variable: '--font-montserrat' })
@@ -17,8 +17,7 @@ const poppins = Poppins({
   variable: '--font-poppins',
 })
 
-const DESCRIPTION =
-  "Hive FM 97.2 is Grantham's community radio station, broadcasting from the BHive. Listen live, browse the schedule, meet our presenters and catch up on shows."
+const DESCRIPTION = SITE_DESCRIPTION
 
 const radioStationJsonLd = {
   '@context': 'https://schema.org',
@@ -62,6 +61,8 @@ export const metadata: Metadata = {
   },
   description: DESCRIPTION,
   generator: 'v0.app',
+  // './' resolves to each page's own address, so every page declares its canonical URL
+  alternates: { canonical: './' },
   openGraph: {
     type: 'website',
     locale: 'en_GB',

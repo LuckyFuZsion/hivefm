@@ -49,3 +49,7 @@ export const NAV_LINKS = [
   { href: '/get-involved', label: 'Get Involved' },
   { href: '/contact', label: 'Contact' },
 ] as const
+
+/** Default description for search results and link previews */
+export const SITE_DESCRIPTION =
+  "Hive FM 97.2 is Grantham's community radio station, broadcasting from the BHive. Listen live, browse the schedule, meet our presenters and catch up on shows."
